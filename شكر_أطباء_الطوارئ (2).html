@@ -1,0 +1,1119 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>شكر وتقدير — أطباء الطوارئ | مستشفى الملك سلمان</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html-to-image/1.11.13/html-to-image.min.js"></script>
+<style>
+:root{
+  --navy:#0F2A44;
+  --navy-2:#173C60;
+  --gold:#C9A961;
+  --gold-deep:#9C7A2E;
+  --cream:#F6F3EB;
+  --paper:#FFFFFF;
+  --ink:#1C2430;
+  --muted:#6B7484;
+  --line:#E4DFCF;
+  --clinical:#2F6F52;
+  --clinical-bg:#E7F1EA;
+  --admin:#9C6B1D;
+  --admin-bg:#FBF0DC;
+  --danger:#B0463D;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:var(--cream);
+  color:var(--ink);
+  font-family:Tahoma,'Segoe UI',Arial,sans-serif;
+  min-height:100vh;
+}
+::selection{background:var(--gold); color:var(--navy);}
+
+/* ---------- header ---------- */
+.topbar{
+  background:linear-gradient(135deg,var(--navy) 0%,var(--navy-2) 100%);
+  color:#fff;
+  padding:22px 28px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+  flex-wrap:wrap;
+  border-bottom:3px solid var(--gold);
+}
+.brand{display:flex; align-items:center; gap:14px;}
+.seal{width:46px;height:46px;flex:none;}
+.brand h1{font-size:18px; margin:0 0 2px; font-weight:800; letter-spacing:.2px;}
+.brand p{margin:0; font-size:12.5px; color:#C9D3DF; font-weight:400;}
+.file-status{
+  font-size:12px; color:#D8DEE8; background:rgba(255,255,255,.08);
+  padding:7px 12px; border-radius:8px; border:1px solid rgba(255,255,255,.15);
+  display:flex; align-items:center; gap:8px;
+}
+.file-status b{color:var(--gold); font-weight:700;}
+.btn-upload{
+  background:transparent; border:1px solid rgba(255,255,255,.35); color:#fff;
+  padding:7px 14px; border-radius:8px; font-size:12.5px; cursor:pointer;
+  font-family:inherit; transition:.15s;
+}
+.btn-upload:hover{background:rgba(255,255,255,.12); border-color:var(--gold);}
+
+/* ---------- layout ---------- */
+.wrap{max-width:980px; margin:0 auto; padding:26px 20px 70px;}
+.card{
+  background:var(--paper);
+  border:1px solid var(--line);
+  border-radius:14px;
+  padding:22px 24px;
+  margin-bottom:20px;
+  box-shadow:0 1px 3px rgba(15,42,68,.05);
+}
+.card h2{
+  font-size:15px; margin:0 0 4px; color:var(--navy); font-weight:800;
+  display:flex; align-items:center; gap:8px;
+}
+.card .hint{font-size:12.5px; color:var(--muted); margin:0 0 16px;}
+.eyebrow{
+  font-size:11px; font-weight:700; color:var(--gold-deep); letter-spacing:.4px;
+  text-transform:uppercase; margin-bottom:6px;
+}
+
+/* ---------- mode + date controls ---------- */
+.seg{
+  display:inline-flex; background:var(--cream); border:1px solid var(--line);
+  border-radius:10px; padding:3px; gap:2px;
+}
+.seg button{
+  border:none; background:transparent; padding:8px 20px; border-radius:8px;
+  font-family:inherit; font-size:13px; font-weight:700; color:var(--muted); cursor:pointer;
+}
+.seg button.active{background:var(--navy); color:#fff;}
+
+.controls-row{display:flex; gap:14px; align-items:flex-end; flex-wrap:wrap; margin-top:16px;}
+.field{display:flex; flex-direction:column; gap:6px;}
+.field label{font-size:12px; font-weight:700; color:var(--navy);}
+.field select, .field input[type=number], .field input[type=text]{
+  font-family:inherit; font-size:14px; padding:10px 12px; border-radius:9px;
+  border:1px solid var(--line); background:#fff; color:var(--ink); min-width:230px;
+}
+.field select:focus, .field input:focus{outline:2px solid var(--gold); outline-offset:1px;}
+
+.summary-strip{
+  display:flex; gap:22px; flex-wrap:wrap; margin-top:18px; padding-top:16px; border-top:1px dashed var(--line);
+}
+.stat{display:flex; flex-direction:column; gap:2px;}
+.stat .n{font-size:22px; font-weight:800; color:var(--navy);}
+.stat .l{font-size:11.5px; color:var(--muted); font-weight:600;}
+
+/* ---------- roster table ---------- */
+table.roster{width:100%; border-collapse:collapse; margin-top:6px;}
+table.roster th{
+  text-align:right; font-size:11.5px; color:var(--muted); font-weight:700;
+  padding:8px 10px; border-bottom:2px solid var(--line);
+}
+table.roster td{padding:10px; border-bottom:1px solid var(--line); font-size:13.5px; vertical-align:middle;}
+table.roster tr:last-child td{border-bottom:none;}
+table.roster tr:hover td{background:#FAF8F2;}
+.chk{width:18px; height:18px; accent-color:var(--gold-deep); cursor:pointer;}
+.name-cell{font-weight:700; color:var(--ink);}
+.name-cell small{display:block; font-weight:400; color:var(--muted); font-size:11px;}
+.badge{
+  display:inline-block; font-size:10.5px; font-weight:700; padding:3px 9px;
+  border-radius:999px; white-space:nowrap;
+}
+.badge.clinical{background:var(--clinical-bg); color:var(--clinical);}
+.badge.admin{background:var(--admin-bg); color:var(--admin);}
+.badge.unknown{background:#EFEFEF; color:#666;}
+.shift-time{color:var(--muted); font-size:12px;}
+.empty-note{padding:18px 4px; color:var(--muted); font-size:13px; text-align:center;}
+
+/* ---------- patient split ---------- */
+.count-row{display:flex; gap:14px; align-items:flex-end; flex-wrap:wrap;}
+.split-preview{margin-top:16px;}
+.split-preview .grid{
+  display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:10px;
+}
+.split-chip{
+  background:var(--cream); border:1px solid var(--line); border-radius:10px;
+  padding:10px 12px; display:flex; justify-content:space-between; align-items:center;
+}
+.split-chip .nm{font-size:12.5px; font-weight:700; color:var(--ink);}
+.split-chip .ct{font-size:15px; font-weight:800; color:var(--gold-deep);}
+
+/* ---------- generate button ---------- */
+.generate-bar{
+  display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;
+}
+.btn-gold{
+  background:linear-gradient(135deg,var(--gold) 0%, var(--gold-deep) 100%);
+  color:var(--navy); border:none; padding:14px 26px; border-radius:11px;
+  font-family:inherit; font-size:14.5px; font-weight:800; cursor:pointer;
+  display:flex; align-items:center; gap:10px; box-shadow:0 3px 10px rgba(156,122,46,.28);
+}
+.btn-gold:hover{filter:brightness(1.04);}
+.btn-gold:disabled{opacity:.45; cursor:not-allowed; filter:none;}
+.btn-gold svg{width:18px; height:18px;}
+.status-msg{font-size:12.5px; color:var(--muted);}
+.status-msg.busy{color:var(--gold-deep); font-weight:700;}
+
+.foot-note{text-align:center; color:var(--muted); font-size:11.5px; margin-top:8px;}
+
+/* ---------- free-message doctor picker ---------- */
+.free-list-tools{display:flex; gap:10px; align-items:center; margin-bottom:10px; flex-wrap:wrap;}
+.free-list{
+  max-height:260px; overflow-y:auto; border:1px solid var(--line); border-radius:10px; padding:6px;
+  display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:2px;
+}
+.free-item{
+  display:flex; align-items:center; gap:9px; padding:8px 10px; border-radius:8px;
+  font-size:13.5px; cursor:pointer; color:var(--ink);
+}
+.free-item:hover{background:var(--cream);}
+.free-item input{width:16px; height:16px; accent-color:var(--gold-deep); cursor:pointer;}
+.section-divider{
+  display:flex; align-items:center; gap:14px; margin:34px 0 18px; color:var(--gold-deep);
+  font-size:12.5px; font-weight:700; letter-spacing:.3px;
+}
+.section-divider::before, .section-divider::after{content:''; flex:1; height:1px; background:var(--line);}
+
+/* ---------- template editor + preview ---------- */
+.tpl-grid{display:grid; grid-template-columns:1.15fr .85fr; gap:20px; align-items:start;}
+.tpl-editor textarea{
+  width:100%; min-height:160px; font-family:inherit; font-size:14px; line-height:1.9;
+  padding:14px; border-radius:10px; border:1px solid var(--line); resize:vertical; color:var(--ink);
+}
+.tpl-editor textarea:focus{outline:2px solid var(--gold); outline-offset:1px;}
+.tpl-tools{display:flex; justify-content:space-between; align-items:center; margin-top:8px;}
+.tpl-vars{font-size:11px; color:var(--muted);}
+.tpl-vars b{color:var(--gold-deep);}
+.btn-reset{
+  background:transparent; border:1px solid var(--line); color:var(--navy);
+  padding:6px 12px; border-radius:8px; font-size:12px; font-family:inherit; cursor:pointer;
+}
+.btn-reset:hover{border-color:var(--gold-deep);}
+.preview-label{font-size:11px; color:var(--muted); font-weight:700; margin-bottom:8px; text-align:center;}
+.preview-frame{
+  direction:ltr; height:480px; overflow:hidden; position:relative;
+  border:1px solid var(--line); border-radius:10px; background:#fff;
+}
+.preview-scale{
+  position:absolute; top:12px; left:50%; width:794px;
+  transform:translateX(-50%) scale(.42); transform-origin:top center;
+}
+
+/* ---------- printable certificate pages (also used, scaled, for the on-screen preview) ---------- */
+.print-page{
+  width:794px; min-height:1123px; background:#fff; font-family:Tahoma,Arial,sans-serif;
+  direction:rtl; padding:52px 50px; box-sizing:border-box;
+}
+.cert-frame{
+  border:1.5px solid #C9A961; border-radius:4px; padding:46px 42px; min-height:960px;
+  display:flex; flex-direction:column; align-items:center; text-align:center;
+}
+.sum-grid{
+  display:grid; grid-template-columns:repeat(3,1fr); gap:10px 18px; margin-top:6px;
+}
+.sum-name{
+  font-size:13.5px; font-weight:700; color:var(--ink); background:var(--cream);
+  border:1px solid var(--line); border-radius:8px; padding:9px 12px; text-align:center;
+}
+
+#pdfStage{
+  position:fixed; top:0; left:-99999px; width:794px; overflow:visible; pointer-events:none;
+}
+
+@media (max-width:640px){
+  .topbar{padding:16px;}
+  .wrap{padding:16px 12px 60px;}
+  .card{padding:16px;}
+  .field select, .field input[type=number], .field input[type=text]{min-width:0; width:100%;}
+  .tpl-grid{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <svg class="seal" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="50" cy="50" r="46" fill="none" stroke="#C9A961" stroke-width="2.5"/>
+      <circle cx="50" cy="50" r="38" fill="none" stroke="#C9A961" stroke-width="1"/>
+      <path d="M50 30 L50 70 M32 42 Q50 30 68 42 M32 58 Q50 70 68 58" stroke="#C9A961" stroke-width="2" fill="none" stroke-linecap="round"/>
+    </svg>
+    <div>
+      <h1>شكر وتقدير — قسم الطوارئ</h1>
+      <p>مستشفى الملك سلمان · KING SALMAN HOSPITAL — ED</p>
+    </div>
+  </div>
+  <div style="display:flex; align-items:center; gap:10px;">
+    <div class="file-status" id="fileStatus">جدول محمّل: <b id="fileStatusName">—</b></div>
+    <button class="btn-upload" id="uploadBtn">رفع جدول دوام جديد (Excel)</button>
+    <input type="file" id="fileInput" accept=".xlsx,.xls" style="display:none;">
+  </div>
+</div>
+
+<div class="wrap">
+
+  <!-- Step 1: period -->
+  <div class="card">
+    <h2>١. اختر اليوم أو الأسبوع</h2>
+    <p class="hint">سيتم تحديد الأطباء المداومين تلقائيًا من جدول الدوام المرفوع.</p>
+    <div class="seg" id="modeSeg">
+      <button data-mode="day" class="active">يوم واحد</button>
+      <button data-mode="week">أسبوع كامل</button>
+    </div>
+    <div class="controls-row">
+      <div class="field" id="dayFieldWrap">
+        <label for="daySelect">التاريخ</label>
+        <select id="daySelect"></select>
+      </div>
+      <div class="field" id="weekFieldWrap" style="display:none;">
+        <label for="weekSelect">الأسبوع</label>
+        <select id="weekSelect"></select>
+      </div>
+    </div>
+    <div class="summary-strip">
+      <div class="stat"><span class="n" id="statDoctors">0</span><span class="l">أطباء مداومون (محدّدون)</span></div>
+      <div class="stat"><span class="n" id="statPresent">0</span><span class="l">إجمالي الحاضرين في الفترة</span></div>
+      <div class="stat"><span class="n" id="statShifts">0</span><span class="l">عدد الشِفتات في الفترة</span></div>
+    </div>
+  </div>
+
+  <!-- Step 2: roster -->
+  <div class="card">
+    <h2>٢. الأطباء المداومون</h2>
+    <p class="hint">مُحدَّد افتراضيًا: الأطباء في شِفتات سريرية (استقبال / فرز / تنفس). ألغِ التحديد أو أضِف حسب الحاجة.</p>
+    <div id="rosterTableWrap"></div>
+  </div>
+
+  <!-- Step 3: patients -->
+  <div class="card">
+    <h2>٣. عدد المرضى الذين تم الكشف عليهم</h2>
+    <p class="hint">يُقسَّم العدد بالتساوي على الأطباء المحدَّدين أعلاه.</p>
+    <div class="count-row">
+      <div class="field">
+        <label for="patientCount">عدد المرضى</label>
+        <input type="number" id="patientCount" min="0" step="1" placeholder="مثال: 96">
+      </div>
+    </div>
+    <div class="split-preview" id="splitPreview"></div>
+  </div>
+
+  <!-- Step 4: message template -->
+  <div class="card">
+    <h2>٤. نص رسالة الشكر</h2>
+    <p class="hint">نص افتراضي جاهز — عدّله كما تحب، وشاهد المعاينة تتحدث مباشرة على يمين الصفحة.</p>
+    <div class="tpl-grid">
+      <div class="tpl-editor">
+        <textarea id="templateBox" spellcheck="false"></textarea>
+        <div class="tpl-tools">
+          <span class="tpl-vars">المتغيرات المتاحة: <b>[الاسم]</b> · <b>[الفترة]</b> · <b>[العدد]</b></span>
+          <button class="btn-reset" id="templateResetBtn">استرجاع النص الافتراضي</button>
+        </div>
+      </div>
+      <div>
+        <div class="preview-label">معاينة (بأحد الأطباء المحدَّدين)</div>
+        <div class="preview-frame"><div class="preview-scale" id="templatePreview"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 5: generate -->
+  <div class="card">
+    <h2>٥. إنشاء الرسائل</h2>
+    <p class="hint">يُنشأ وينزَّل ملف PDF واحد يحتوي صفحة ملخص (بالأسماء فقط) تليها شهادة مستقلة لكل طبيب.</p>
+    <div class="generate-bar">
+      <button class="btn-gold" id="generateBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+        توليد ملف PDF
+      </button>
+      <span class="status-msg" id="genStatus"></span>
+    </div>
+    <p class="foot-note">قسم الطوارئ — مستشفى الملك سلمان · إعداد د. محمد العنزي، مدير قسم الطوارئ</p>
+  </div>
+
+  <div class="section-divider">خاصية إضافية</div>
+
+  <!-- Free-form message to chosen doctors -->
+  <div class="card">
+    <h2>✉️ رسالة حرة لأطباء مختارين</h2>
+    <p class="hint">اختر أي أطباء من القائمة الكاملة — بغض النظر عن الدوام — واكتب لهم رسالة خاصة. تُنشأ صفحة مستقلة لكل طبيب.</p>
+
+    <div class="field" style="margin-bottom:14px; max-width:320px;">
+      <label for="freeSearch">بحث عن طبيب</label>
+      <input type="text" id="freeSearch" placeholder="اكتب اسم الطبيب…">
+    </div>
+    <div class="free-list-tools">
+      <button class="btn-reset" id="freeSelectAllBtn">تحديد الكل</button>
+      <button class="btn-reset" id="freeClearAllBtn">إلغاء التحديد</button>
+      <span class="tpl-vars" id="freeSelectedCount">0 محدد</span>
+    </div>
+    <div id="freeDoctorList" class="free-list"></div>
+
+    <div class="tpl-grid" style="margin-top:20px;">
+      <div class="tpl-editor">
+        <label style="font-size:12px;font-weight:700;color:var(--navy);">نص الرسالة</label>
+        <textarea id="freeTemplateBox" spellcheck="false" style="margin-top:8px;"></textarea>
+        <div class="tpl-tools">
+          <span class="tpl-vars">المتغيرات المتاحة: <b>[الاسم]</b> · <b>[التاريخ]</b></span>
+          <button class="btn-reset" id="freeTemplateResetBtn">استرجاع النص الافتراضي</button>
+        </div>
+      </div>
+      <div>
+        <div class="preview-label">معاينة (بأحد الأطباء المحدَّدين)</div>
+        <div class="preview-frame"><div class="preview-scale" id="freeTemplatePreview"></div></div>
+      </div>
+    </div>
+
+    <div class="generate-bar" style="margin-top:18px;">
+      <button class="btn-gold" id="freeGenerateBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+        توليد ملف PDF
+      </button>
+      <span class="status-msg" id="freeGenStatus"></span>
+    </div>
+  </div>
+
+</div>
+
+<div id="pdfStage"></div>
+
+<script id="roster-data" type="application/json">{"meta": {"month": 8, "year": 2026, "sheetName": "AUG 2026"}, "dates": ["2026-08-01", "2026-08-02", "2026-08-03", "2026-08-04", "2026-08-05", "2026-08-06", "2026-08-07", "2026-08-08", "2026-08-09", "2026-08-10", "2026-08-11", "2026-08-12", "2026-08-13", "2026-08-14", "2026-08-15", "2026-08-16", "2026-08-17", "2026-08-18", "2026-08-19", "2026-08-20", "2026-08-21", "2026-08-22", "2026-08-23", "2026-08-24", "2026-08-25", "2026-08-26", "2026-08-27", "2026-08-28", "2026-08-29", "2026-08-30", "2026-08-31"], "physicians": [{"name": "Mohd Abozarifa", "id": "", "shifts": {"2026-08-01": "V", "2026-08-02": "V", "2026-08-03": "V", "2026-08-04": "T3", "2026-08-05": "T3", "2026-08-06": "T3", "2026-08-07": "T3", "2026-08-08": "O", "2026-08-09": "O", "2026-08-10": "T3", "2026-08-11": "T3", "2026-08-12": "T3", "2026-08-13": "T3", "2026-08-14": "O", "2026-08-15": "O", "2026-08-16": "T3", "2026-08-17": "T3", "2026-08-18": "T3", "2026-08-19": "T3", "2026-08-20": "O", "2026-08-21": "O", "2026-08-22": "T3", "2026-08-23": "O", "2026-08-24": "O", "2026-08-25": "O", "2026-08-26": "O", "2026-08-27": "O", "2026-08-28": "O", "2026-08-29": "O", "2026-08-30": "O", "2026-08-31": "O"}}, {"name": "Meshaal Alanazi", "id": "", "shifts": {"2026-08-01": "T3", "2026-08-02": "T3", "2026-08-03": "T3", "2026-08-04": "O", "2026-08-05": "O", "2026-08-06": "RC3", "2026-08-07": "RC3", "2026-08-08": "T3", "2026-08-09": "O", "2026-08-10": "O", "2026-08-11": "O", "2026-08-12": "O", "2026-08-13": "O", "2026-08-14": "O", "2026-08-15": "V", "2026-08-16": "V", "2026-08-17": "V", "2026-08-18": "V", "2026-08-19": "V", "2026-08-20": "V", "2026-08-21": "V", "2026-08-22": "V", "2026-08-23": "V", "2026-08-24": "V", "2026-08-25": "V", "2026-08-26": "V", "2026-08-27": "V", "2026-08-28": "V", "2026-08-29": "V", "2026-08-30": "V", "2026-08-31": "V"}}, {"name": "Abdulwahab Ahmad", "id": "", "shifts": {"2026-08-01": "O", "2026-08-02": "O", "2026-08-03": "O", "2026-08-04": "T3", "2026-08-05": "T3", "2026-08-06": "T3", "2026-08-07": "T3", "2026-08-08": "O", "2026-08-09": "O", "2026-08-10": "ACE2", "2026-08-11": "T3", "2026-08-12": "O", "2026-08-13": "O", "2026-08-14": "O", "2026-08-15": "RC1-3", "2026-08-16": "RC1-3", "2026-08-17": "O", "2026-08-18": "T3", "2026-08-19": "T3", "2026-08-20": "T3", "2026-08-21": "O", "2026-08-22": "O", "2026-08-23": "T3", "2026-08-24": "T3", "2026-08-25": "O", "2026-08-26": "T3", "2026-08-27": "O", "2026-08-28": "O", "2026-08-29": "O", "2026-08-30": "O", "2026-08-31": "O"}}, {"name": "Zyad Khalil", "id": "", "shifts": {"2026-08-01": "O", "2026-08-02": "O", "2026-08-03": "O", "2026-08-04": "O", "2026-08-05": "O", "2026-08-06": "O", "2026-08-07": "O", "2026-08-08": "T1", "2026-08-09": "RC1-3", "2026-08-10": "RC1-3", "2026-08-11": "O", "2026-08-12": "O", "2026-08-13": "T1", "2026-08-14": "T1", "2026-08-15": "T3", "2026-08-16": "O", "2026-08-17": "O", "2026-08-18": "RC1-3", "2026-08-19": "RC1-3", "2026-08-20": "T3", "2026-08-21": "O", "2026-08-22": "O", "2026-08-23": "ACE2", "2026-08-24": "ACE2", "2026-08-25": "T3", "2026-08-26": "ACE3", "2026-08-27": "O", "2026-08-28": "O", "2026-08-29": "T3", "2026-08-30": "O", "2026-08-31": "O"}}, {"name": "Ahmed Alshareef", "id": "", "shifts": {"2026-08-01": "RC1", "2026-08-02": "RC1", "2026-08-03": "ACE3", "2026-08-04": "RC3", "2026-08-05": "O", "2026-08-06": "O", "2026-08-07": "O", "2026-08-08": "O", "2026-08-09": "O", "2026-08-10": "O", "2026-08-11": "O", "2026-08-12": "O", "2026-08-13": "O", "2026-08-14": "O", "2026-08-15": "T1", "2026-08-16": "T1", "2026-08-17": "T1", "2026-08-18": "T1", "2026-08-19": "O", "2026-08-20": "O", "2026-08-21": "T1", "2026-08-22": "T1", "2026-08-23": "T1", "2026-08-24": "O", "2026-08-25": "O", "2026-08-26": "O", "2026-08-27": "O", "2026-08-28": "RC3", "2026-08-29": "O", "2026-08-30": "T1", "2026-08-31": "T1"}}, {"name": "Fahad Al-Mutherbi", "id": "", "shifts": {"2026-08-01": "T3", "2026-08-02": "O", "2026-08-03": "T3", "2026-08-04": "O", "2026-08-05": "O", "2026-08-06": "ACE2", "2026-08-07": "ACE2", "2026-08-08": "ACE2", "2026-08-09": "O", "2026-08-10": "T3", "2026-08-11": "O", "2026-08-12": "T3", "2026-08-13": "T3", "2026-08-14": "T3", "2026-08-15": "O", "2026-08-16": "T3", "2026-08-17": "T3", "2026-08-18": "O", "2026-08-19": "O", "2026-08-20": "O", "2026-08-21": "T3", "2026-08-22": "T3", "2026-08-23": "T3", "2026-08-24": "O", "2026-08-25": "O", "2026-08-26": "O", "2026-08-27": "O", "2026-08-28": "O", "2026-08-29": "O", "2026-08-30": "O", "2026-08-31": "O"}}, {"name": "Ayman Alsaedi", "id": "", "shifts": {"2026-08-01": "O", "2026-08-02": "O", "2026-08-03": "T1", "2026-08-04": "T1", "2026-08-05": "T1", "2026-08-06": "T1", "2026-08-07": "O", "2026-08-08": "O", "2026-08-09": "T3", "2026-08-10": "O", "2026-08-11": "ACE3", "2026-08-12": "ACE3", "2026-08-13": "ACE3", "2026-08-14": "O", "2026-08-15": "RC1", "2026-08-16": "RC1", "2026-08-17": "RC1", "2026-08-18": "RC1", "2026-08-19": "O", "2026-08-20": "O", "2026-08-21": "O", "2026-08-22": "T1", "2026-08-23": "O", "2026-08-24": "O", "2026-08-25": "O", "2026-08-26": "O", "2026-08-27": "O", "2026-08-28": "O", "2026-08-29": "RC3", "2026-08-30": "O", "2026-08-31": "O"}}, {"name": "Mubashir Alasmari", "id": "", "shifts": {"2026-08-01": "ACE2", "2026-08-02": "O", "2026-08-03": "O", "2026-08-04": "O", "2026-08-05": "ACE2", "2026-08-06": "O", "2026-08-07": "T1", "2026-08-08": "O", "2026-08-09": "T1", "2026-08-10": "T1", "2026-08-11": "T1", "2026-08-12": "T1", "2026-08-13": "O", "2026-08-14": "O", "2026-08-15": "O", "2026-08-16": "O", "2026-08-17": "O", "2026-08-18": "O", "2026-08-19": "O", "2026-08-20": "O", "2026-08-21": "O", "2026-08-22": "O", "2026-08-23": "RC1", "2026-08-24": "O", "2026-08-25": "ACE3", "2026-08-26": "ACE3", "2026-08-27": "O", "2026-08-28": "T1", "2026-08-29": "T1", "2026-08-30": "T1", "2026-08-31": "T1"}}, {"name": "Bandar Aljehaiman", "id": "", "shifts": {"2026-08-01": "O", "2026-08-02": "ACE1", "2026-08-03": "O", "2026-08-04": "O", "2026-08-05": "RC1-3", "2026-08-06": "RC1-3", "2026-08-07": "RC1-3", "2026-08-08": "RC1-3", "2026-08-09": "O", "2026-08-10": "O", "2026-08-11": "O", "2026-08-12": "O", "2026-08-13": "O", "2026-08-14": "O", "2026-08-15": "O", "2026-08-16": "O", "2026-08-17": "O", "2026-08-18": "O", "2026-08-19": "O", "2026-08-20": "O", "2026-08-21": "RC1-3", "2026-08-22": "RC1-3", "2026-08-23": "RC1-3", "2026-08-24": "RC1", "2026-08-25": "RC3", "2026-08-26": "O", "2026-08-27": "T1", "2026-08-28": "T1", "2026-08-29": "RC1", "2026-08-30": "O", "2026-08-31": "RC1"}}, {"name": "Rakan Ali", "id": "", "shifts": {"2026-08-01": "O", "2026-08-02": "O", "2026-08-03": "T1", "2026-08-04": "T1", "2026-08-05": "T1", "2026-08-06": "T1", "2026-08-07": "O", "2026-08-08": "RC3", "2026-08-09": "RC3", "2026-08-10": "RC3", "2026-08-11": "RC3", "2026-08-12": "O", "2026-08-13": "O", "2026-08-14": "AC2-3", "2026-08-15": "O", "2026-08-16": "O", "2026-08-17": "O", "2026-08-18": "O", "2026-08-19": "O", "2026-08-20": "O", "2026-08-21": "O", "2026-08-22": "O", "2026-08-23": "T1", "2026-08-24": "T1", "2026-08-25": "T1", "2026-08-26": "O", "2026-08-27": "O", "2026-08-28": "ACE3", "2026-08-29": "O", "2026-08-30": "RC1-3", "2026-08-31": "RC1-3"}}, {"name": "Abdullah Ali", "id": "", "shifts": {"2026-08-01": "O", "2026-08-02": "O", "2026-08-03": "RC1", "2026-08-04": "RC1", "2026-08-05": "RC1", "2026-08-06": "O", "2026-08-07": "O", "2026-08-08": "O", "2026-08-09": "T3", "2026-08-10": "ACE3", "2026-08-11": "O", "2026-08-12": "O", "2026-08-13": "O", "2026-08-14": "RC3", "2026-08-15": "RC3", "2026-08-16": "RC3", "2026-08-17": "RC3", "2026-08-18": "O", "2026-08-19": "O", "2026-08-20": "O", "2026-08-21": "ACE2", "2026-08-22": "O", "2026-08-23": "O", "2026-08-24": "O", "2026-08-25": "O", "2026-08-26": "RC1", "2026-08-27": "RC1", "2026-08-28": "RC1-3", "2026-08-29": "O", "2026-08-30": "O", "2026-08-31": "ACE1"}}, {"name": "Bandar Alharbi", "id": "", "shifts": {"2026-08-01": "O", "2026-08-02": "O", "2026-08-03": "ACE1", "2026-08-04": "ACE3", "2026-08-05": "O", "2026-08-06": "O", "2026-08-07": "O", "2026-08-08": "O", "2026-08-09": "O", "2026-08-10": "O", "2026-08-11": "RC1-3", "2026-08-12": "RC1-3", "2026-08-13": "RC1-3", "2026-08-14": "T3", "2026-08-15": "O", "2026-08-16": "O", "2026-08-17": "O", "2026-08-18": "O", "2026-08-19": "T1", "2026-08-20": "T1", "2026-08-21": "T1", "2026-08-22": "O", "2026-08-23": "O", "2026-08-24": "O", "2026-08-25": "T1", "2026-08-26": "T1", "2026-08-27": "T1", "2026-08-28": "T3", "2026-08-29": "O", "2026-08-30": "O", "2026-08-31": "RC3"}}, {"name": "Mubarak Alnujaym", "id": "", "shifts": {"2026-08-01": "RC1-3", "2026-08-02": "RC1-3", "2026-08-03": "RC1-3", "2026-08-04": "RC1-3", "2026-08-05": "O", "2026-08-06": "O", "2026-08-07": "ACE1", "2026-08-08": "O", "2026-08-09": "O", "2026-08-10": "O", "2026-08-11": "RC1", "2026-08-12": "RC1", "2026-08-13": "RC1", "2026-08-14": "RC1", "2026-08-15": "O", "2026-08-16": "O", "2026-08-17": "O", "2026-08-18": "RC3", "2026-08-19": "RC3", "2026-08-20": "RC3", "2026-08-21": "RC3", "2026-08-22": "O", "2026-08-23": "O", "2026-08-24": "O", "2026-08-25": "ACE2", "2026-08-26": "O", "2026-08-27": "O", "2026-08-28": "O", "2026-08-29": "O", "2026-08-30": "O", "2026-08-31": "O"}}, {"name": "Mamdouh Alzahrani", "id": "", "shifts": {"2026-08-01": "SL", "2026-08-02": "T3", "2026-08-03": "RC3", "2026-08-04": "O", "2026-08-05": "O", "2026-08-06": "RC1", "2026-08-07": "O", "2026-08-08": "O", "2026-08-09": "O", "2026-08-10": "O", "2026-08-11": "O", "2026-08-12": "O", "2026-08-13": "O", "2026-08-14": "O", "2026-08-15": "T1", "2026-08-16": "T1", "2026-08-17": "T1", "2026-08-18": "T1", "2026-08-19": "T1", "2026-08-20": "O", "2026-08-21": "RC1", "2026-08-22": "V", "2026-08-23": "V", "2026-08-24": "V", "2026-08-25": "V", "2026-08-26": "V", "2026-08-27": "V", "2026-08-28": "V", "2026-08-29": "V", "2026-08-30": "V", "2026-08-31": "V"}}, {"name": "Majed Algarni", "id": "", "shifts": {"2026-08-01": "O", "2026-08-02": "T1", "2026-08-03": "O", "2026-08-04": "O", "2026-08-05": "O", "2026-08-06": "O", "2026-08-07": "T1", "2026-08-08": "T1", "2026-08-09": "T1", "2026-08-10": "T1", "2026-08-11": "O", "2026-08-12": "O", "2026-08-13": "O", "2026-08-14": "RC1-3", "2026-08-15": "T3", "2026-08-16": "O", "2026-08-17": "O", "2026-08-18": "O", "2026-08-19": "O", "2026-08-20": "RC1", "2026-08-21": "ACE1", "2026-08-22": "RC1", "2026-08-23": "O", "2026-08-24": "T3", "2026-08-25": "T3", "2026-08-26": "T3", "2026-08-27": "T3", "2026-08-28": "O", "2026-08-29": "O", "2026-08-30": "O", "2026-08-31": "O"}}, {"name": "Abdullah Ahmed", "id": "", "shifts": {"2026-08-01": "RC3", "2026-08-02": "RC3", "2026-08-03": "O", "2026-08-04": "ACE1", "2026-08-05": "RC3", "2026-08-06": "O", "2026-08-07": "O", "2026-08-08": "O", "2026-08-09": "O", "2026-08-10": "O", "2026-08-11": "T1", "2026-08-12": "T1", "2026-08-13": "T1", "2026-08-14": "T1", "2026-08-15": "O", "2026-08-16": "O", "2026-08-17": "O", "2026-08-18": "O", "2026-08-19": "O", "2026-08-20": "O", "2026-08-21": "O", "2026-08-22": "O", "2026-08-23": "O", "2026-08-24": "RC1-3", "2026-08-25": "RC1-3", "2026-08-26": "RC1-3", "2026-08-27": "RC1-3", "2026-08-28": "O", "2026-08-29": "O", "2026-08-30": "T3", "2026-08-31": "T3"}}, {"name": "Hatim Sameer", "id": "", "shifts": {"2026-08-01": "O", "2026-08-02": "T1", "2026-08-03": "V", "2026-08-04": "V", "2026-08-05": "V", "2026-08-06": "V", "2026-08-07": "V", "2026-08-08": "V", "2026-08-09": "V", "2026-08-10": "V", "2026-08-11": "V", "2026-08-12": "V", "2026-08-13": "V", "2026-08-14": "V", "2026-08-15": "V", "2026-08-16": "V", "2026-08-17": "V", "2026-08-18": "V", "2026-08-19": "V", "2026-08-20": "V", "2026-08-21": "V", "2026-08-22": "V", "2026-08-23": "V", "2026-08-24": "V", "2026-08-25": "V", "2026-08-26": "V", "2026-08-27": "V", "2026-08-28": "V", "2026-08-29": "V", "2026-08-30": "V", "2026-08-31": "V"}}, {"name": "Abdullh Alotibi", "id": "", "shifts": {"2026-08-01": "V", "2026-08-02": "V", "2026-08-03": "V", "2026-08-04": "V", "2026-08-05": "V", "2026-08-06": "V", "2026-08-07": "V", "2026-08-08": "V", "2026-08-09": "V", "2026-08-10": "V", "2026-08-11": "V", "2026-08-12": "V", "2026-08-13": "V", "2026-08-14": "V", "2026-08-15": "V", "2026-08-16": "O", "2026-08-17": "ACE3", "2026-08-18": "O", "2026-08-19": "O", "2026-08-20": "RC1-3", "2026-08-21": "T3", "2026-08-22": "RC3", "2026-08-23": "RC3", "2026-08-24": "RC3", "2026-08-25": "O", "2026-08-26": "O", "2026-08-27": "O", "2026-08-28": "O", "2026-08-29": "T1", "2026-08-30": "RC1", "2026-08-31": "O"}}, {"name": "Turki Alqarni", "id": "", "shifts": {"2026-08-01": "T1", "2026-08-02": "O", "2026-08-03": "O", "2026-08-04": "O", "2026-08-05": "O", "2026-08-06": "O", "2026-08-07": "O", "2026-08-08": "O", "2026-08-09": "O", "2026-08-10": "V", "2026-08-11": "V", "2026-08-12": "V", "2026-08-13": "V", "2026-08-14": "V", "2026-08-15": "V", "2026-08-16": "V", "2026-08-17": "V", "2026-08-18": "V", "2026-08-19": "V", "2026-08-20": "V", "2026-08-21": "V", "2026-08-22": "V", "2026-08-23": "V", "2026-08-24": "V", "2026-08-25": "V", "2026-08-26": "T1", "2026-08-27": "T3", "2026-08-28": "T3", "2026-08-29": "T3", "2026-08-30": "T3", "2026-08-31": "O"}}, {"name": "Bassam Alasmari", "id": "", "shifts": {"2026-08-01": "ACE1", "2026-08-02": "O", "2026-08-03": "O", "2026-08-04": "O", "2026-08-05": "O", "2026-08-06": "O", "2026-08-07": "RC1", "2026-08-08": "RC1", "2026-08-09": "RC1", "2026-08-10": "RC1", "2026-08-11": "O", "2026-08-12": "RC3", "2026-08-13": "RC3", "2026-08-14": "O", "2026-08-15": "ACE3", "2026-08-16": "O", "2026-08-17": "O", "2026-08-18": "O", "2026-08-19": "RC1", "2026-08-20": "ACE3", "2026-08-21": "O", "2026-08-22": "O", "2026-08-23": "O", "2026-08-24": "O", "2026-08-25": "O", "2026-08-26": "RC3", "2026-08-27": "RC3", "2026-08-28": "O", "2026-08-29": "RC1-3", "2026-08-30": "RC3", "2026-08-31": "O"}}, {"name": "Marshad Almutairi", "id": "", "shifts": {"2026-08-01": "T1", "2026-08-02": "ACE2", "2026-08-03": "ACE2", "2026-08-04": "ACE2", "2026-08-05": "O", "2026-08-06": "O", "2026-08-07": "O", "2026-08-08": "T3", "2026-08-09": "O", "2026-08-10": "O", "2026-08-11": "O", "2026-08-12": "O", "2026-08-13": "O", "2026-08-14": "O", "2026-08-15": "O", "2026-08-16": "O", "2026-08-17": "RC1-3", "2026-08-18": "O", "2026-08-19": "O", "2026-08-20": "T1", "2026-08-21": "O", "2026-08-22": "ACE2", "2026-08-23": "O", "2026-08-24": "T1", "2026-08-25": "RC1", "2026-08-26": "O", "2026-08-27": "O", "2026-08-28": "RC1", "2026-08-29": "ACE2", "2026-08-30": "ACE2", "2026-08-31": "T3"}}, {"name": "Jessenda", "id": "", "shifts": {"2026-08-01": "V", "2026-08-02": "V", "2026-08-03": "V", "2026-08-04": "V", "2026-08-05": "V", "2026-08-06": "O", "2026-08-07": "AC1", "2026-08-08": "AC1", "2026-08-09": "AC2", "2026-08-10": "O", "2026-08-11": "AC2", "2026-08-12": "AC2", "2026-08-13": "AC2", "2026-08-14": "AC1-2", "2026-08-15": "O", "2026-08-16": "O", "2026-08-17": "O", "2026-08-18": "O", "2026-08-19": "O", "2026-08-20": "AC1", "2026-08-21": "AC1-2", "2026-08-22": "AC2", "2026-08-23": "O", "2026-08-24": "AC1", "2026-08-25": "O", "2026-08-26": "AC2", "2026-08-27": "AC2", "2026-08-28": "AC2", "2026-08-29": "AC2-3", "2026-08-30": "AC2-3", "2026-08-31": "AC3"}}, {"name": "Tahani Hussein", "id": "", "shifts": {"2026-08-01": "V", "2026-08-02": "V", "2026-08-03": "V", "2026-08-04": "V", "2026-08-05": "V", "2026-08-06": "V", "2026-08-07": "V", "2026-08-08": "V", "2026-08-09": "V", "2026-08-10": "V", "2026-08-11": "V", "2026-08-12": "V", "2026-08-13": "V", "2026-08-14": "V", "2026-08-15": "V", "2026-08-16": "V", "2026-08-17": "V", "2026-08-18": "V", "2026-08-19": "V", "2026-08-20": "V", "2026-08-21": "V", "2026-08-22": "V", "2026-08-23": "V", "2026-08-24": "V", "2026-08-25": "V", "2026-08-26": "AC1", "2026-08-27": "AC1", "2026-08-28": "AC1-2", "2026-08-29": "O", "2026-08-30": "O", "2026-08-31": "AC2"}}, {"name": "Shyma Abdulrahman", "id": "", "shifts": {"2026-08-01": "O", "2026-08-02": "O", "2026-08-03": "AC1", "2026-08-04": "AC1", "2026-08-05": "AC1", "2026-08-06": "AC1", "2026-08-07": "O", "2026-08-08": "O", "2026-08-09": "AC1", "2026-08-10": "AC1", "2026-08-11": "AC2", "2026-08-12": "AC2", "2026-08-13": "AC2", "2026-08-14": "O", "2026-08-15": "AC2", "2026-08-16": "AC2", "2026-08-17": "AC2", "2026-08-18": "AC2", "2026-08-19": "AC2", "2026-08-20": "AC2", "2026-08-21": "O", "2026-08-22": "AC1", "2026-08-23": "AC3", "2026-08-24": "AC3", "2026-08-25": "O", "2026-08-26": "O", "2026-08-27": "O", "2026-08-28": "O", "2026-08-29": "AC1-2", "2026-08-30": "AC1-2", "2026-08-31": "AC2"}}, {"name": "Jehan Ibrahim", "id": "", "shifts": {"2026-08-01": "AC2", "2026-08-02": "AC2", "2026-08-03": "O", "2026-08-04": "O", "2026-08-05": "AC2", "2026-08-06": "AC2", "2026-08-07": "O", "2026-08-08": "AC1", "2026-08-09": "AC1", "2026-08-10": "O", "2026-08-11": "AC1", "2026-08-12": "AC1", "2026-08-13": "AC1", "2026-08-14": "O", "2026-08-15": "AC1", "2026-08-16": "AC1", "2026-08-17": "AC1", "2026-08-18": "AC1", "2026-08-19": "AC1", "2026-08-20": "AC1", "2026-08-21": "O", "2026-08-22": "O", "2026-08-23": "AC2", "2026-08-24": "O", "2026-08-25": "AC1", "2026-08-26": "AC1", "2026-08-27": "AC2", "2026-08-28": "AC2-3", "2026-08-29": "AC3", "2026-08-30": "O", "2026-08-31": "O"}}, {"name": "Razaz Othman", "id": "", "shifts": {"2026-08-01": "ML", "2026-08-02": "ML", "2026-08-03": "ML", "2026-08-04": "ML", "2026-08-05": "ML", "2026-08-06": "ML", "2026-08-07": "ML", "2026-08-08": "ML", "2026-08-09": "ML", "2026-08-10": "ML", "2026-08-11": "ML", "2026-08-12": "ML", "2026-08-13": "ML", "2026-08-14": "ML", "2026-08-15": "ML", "2026-08-16": "ML", "2026-08-17": "ML", "2026-08-18": "ML", "2026-08-19": "ML", "2026-08-20": "ML", "2026-08-21": "ML", "2026-08-22": "O", "2026-08-23": "AC1", "2026-08-24": "AC2", "2026-08-25": "AC2", "2026-08-26": "AC2", "2026-08-27": "AC3", "2026-08-28": "O", "2026-08-29": "O", "2026-08-30": "AC1", "2026-08-31": "AC1"}}, {"name": "Aziz Aldosari", "id": "", "shifts": {"2026-08-01": "AC3", "2026-08-02": "AC3", "2026-08-03": "O", "2026-08-04": "O", "2026-08-05": "AC3", "2026-08-06": "AC3", "2026-08-07": "AC3", "2026-08-08": "AC3", "2026-08-09": "AC3", "2026-08-10": "O", "2026-08-11": "AC3", "2026-08-12": "AC3", "2026-08-13": "AC3", "2026-08-14": "AC3", "2026-08-15": "AC3", "2026-08-16": "AC3", "2026-08-17": "O", "2026-08-18": "AC3", "2026-08-19": "AC3", "2026-08-20": "O", "2026-08-21": "AC2-3", "2026-08-22": "AC3", "2026-08-23": "O", "2026-08-24": "AC3", "2026-08-25": "AC3", "2026-08-26": "O", "2026-08-27": "O", "2026-08-28": "O", "2026-08-29": "O", "2026-08-30": "AC3", "2026-08-31": "AC3"}}, {"name": "Osamah Alawadhi", "id": "", "shifts": {"2026-08-01": "O", "2026-08-02": "M", "2026-08-03": "M", "2026-08-04": "M", "2026-08-05": "M", "2026-08-06": "M", "2026-08-07": "O", "2026-08-08": "O", "2026-08-09": "M", "2026-08-10": "M", "2026-08-11": "M", "2026-08-12": "M", "2026-08-13": "M", "2026-08-14": "O", "2026-08-15": "O", "2026-08-16": "M", "2026-08-17": "M", "2026-08-18": "M", "2026-08-19": "M", "2026-08-20": "M", "2026-08-21": "O", "2026-08-22": "O", "2026-08-23": "M", "2026-08-24": "M", "2026-08-25": "M", "2026-08-26": "M", "2026-08-27": "M", "2026-08-28": "O", "2026-08-29": "O", "2026-08-30": "M", "2026-08-31": "M"}}, {"name": "Sayed Metwally", "id": "", "shifts": {"2026-08-01": "V", "2026-08-02": "V", "2026-08-03": "V", "2026-08-04": "V", "2026-08-05": "V", "2026-08-06": "V", "2026-08-07": "V", "2026-08-08": "V", "2026-08-09": "V", "2026-08-10": "V", "2026-08-11": "V", "2026-08-12": "V", "2026-08-13": "V", "2026-08-14": "V", "2026-08-15": "V", "2026-08-16": "PS", "2026-08-17": "M", "2026-08-18": "M", "2026-08-19": "M", "2026-08-20": "AD", "2026-08-21": "AD", "2026-08-22": "AD", "2026-08-23": "PS", "2026-08-24": "M", "2026-08-25": "M", "2026-08-26": "M", "2026-08-27": "AD", "2026-08-28": "AD", "2026-08-29": "AD", "2026-08-30": "PS", "2026-08-31": "M"}}, {"name": "Ghaida AlBraithen R2 KFH", "id": "EXT", "shifts": {"2026-08-02": "AC1", "2026-08-03": "AC2", "2026-08-04": "AC2", "2026-08-11": "AC1", "2026-08-12": "AC1", "2026-08-13": "AC1", "2026-08-15": "AC2", "2026-08-17": "AC2", "2026-08-19": "AC1"}}, {"name": "Sarah aldossary R2 C1", "id": "EXT", "shifts": {"2026-08-06": "AC3", "2026-08-07": "AC3", "2026-08-08": "AC3", "2026-08-09": "AC3", "2026-08-16": "AC2", "2026-08-18": "AC2", "2026-08-19": "AC2", "2026-08-20": "AC2", "2026-08-23": "AC3", "2026-08-27": "AC3"}}, {"name": "Abdullah altaymani R1 C1", "id": "EXT", "shifts": {"2026-08-05": "AC1", "2026-08-06": "AC1", "2026-08-10": "AC3", "2026-08-14": "AC1", "2026-08-15": "AC1", "2026-08-16": "AC1", "2026-08-17": "AC1", "2026-08-18": "AC1"}}, {"name": "Fahdad Alanazi R1 C1", "id": "EXT", "shifts": {"2026-08-10": "AC1", "2026-08-22": "AC1", "2026-08-23": "AC1", "2026-08-24": "AC1", "2026-08-25": "AC1", "2026-08-27": "AC1", "2026-08-28": "AC1", "2026-08-29": "AC1"}}, {"name": "Shauge alghamdi R1 HMG", "id": "EXT", "shifts": {"2026-08-03": "AC3", "2026-08-04": "AC3", "2026-08-05": "AC3", "2026-08-07": "AC2", "2026-08-08": "AC2", "2026-08-16": "AC3", "2026-08-17": "AC3", "2026-08-18": "AC3"}}, {"name": "Rakan almutairi R1 HMG", "id": "EXT", "shifts": {"2026-08-02": "AC3", "2026-08-09": "AC2", "2026-08-10": "AC2", "2026-08-14": "AC2", "2026-08-19": "AC3", "2026-08-20": "AC3", "2026-08-21": "AC3", "2026-08-22": "AC3"}}, {"name": "Ammar alalawi R2 C2", "id": "EXT", "shifts": {"2026-08-01": "AC1"}}], "legend": {"T1": {"label": "Morning Triage", "time": "6:00 AM – 6:00 PM"}, "T3": {"label": "Night Triage", "time": "6:00 PM – 6:00 AM"}, "T1-3": {"label": "Triage Overlap", "time": "12:00 PM – 12:00 AM"}, "AC1": {"label": "Morning Acute", "time": "6:00 AM – 2:00 PM"}, "AC2": {"label": "Evening Acute", "time": "2:00 PM – 10:00 PM"}, "AC3": {"label": "Night Acute", "time": "10:00 PM – 6:00 AM"}, "ACE1": {"label": "Acute Extended — Morning", "time": "6:00 AM – 6:00 PM"}, "ACE2": {"label": "Acute Extended — Mid", "time": "12:00 PM – 12:00 AM"}, "ACE3": {"label": "Acute Extended — Night", "time": "6:00 PM – 6:00 AM"}, "AC1-2": {"label": "Acute Overlap", "time": "10:00 AM – 6:00 PM"}, "AC2-3": {"label": "Acute Overlap", "time": "6:00 PM – 2:00 AM"}, "RC1": {"label": "Morning Respiratory", "time": "6:00 AM – 6:00 PM"}, "RC3": {"label": "Night Respiratory", "time": "6:00 PM – 6:00 AM"}, "RC1-3": {"label": "Respiratory Overlap", "time": "12:00 PM – 12:00 AM"}, "AD": {"label": "Administration", "time": "8:00 AM - 4:00 PM"}, "PS": {"label": "Perfect Shift", "time": "8:00 AM - 4:00 PM"}, "O": {"label": "Off Day (rest)", "time": null}, "V": {"label": "Vacation", "time": null}, "SL": {"label": "Sick Leave", "time": null}, "ML": {"label": "Maternity Leave", "time": null}, "EO": {"label": "Extra Off (compensation)", "time": null}, "EH": {"label": "Eid Holiday", "time": null}}}
+</script>
+<script>
+(function(){
+'use strict';
+
+/* ============ constants ============ */
+var LEAVE_CODES = new Set(['O','V','SL','ML','EO','EH']);
+var ADMIN_CODES  = new Set(['AD','PS','M']);
+var A4_W_MM = 210, A4_H_MM = 297;
+var MONTHS_EN = {JANUARY:1,FEBRUARY:2,MARCH:3,APRIL:4,MAY:5,JUNE:6,JULY:7,AUGUST:8,SEPTEMBER:9,OCTOBER:10,NOVEMBER:11,DECEMBER:12};
+var AR_MONTHS = ['','يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+var AR_WEEKDAYS = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت']; // JS getUTCDay(): 0=Sun..6=Sat
+
+var DEFAULT_TEMPLATE =
+'بمناسبة استكمال الدوام في قسم الطوارئ خلال [الفترة]، تتقدّم إدارة قسم الطوارئ بمستشفى الملك سلمان بجزيل الشكر ' +
+'والتقدير للدكتور/ة [الاسم] على الجهود المتميزة والحرص المهني في متابعة والعناية بـ [العدد] من المرضى ضمن فريق ' +
+'العمل المداوم خلال هذه الفترة.';
+
+function classify(code, legend){
+  if(!code) return 'leave';
+  var c = code.trim();
+  if(LEAVE_CODES.has(c)) return 'leave';
+  if(ADMIN_CODES.has(c)) return 'admin';
+  if(legend[c] && legend[c].time) return 'clinical';
+  if(/^(ACE|AC|RC|T)\d/.test(c)) return 'clinical';
+  return 'unknown';
+}
+
+function isoToDate(iso){ return new Date(iso + 'T12:00:00Z'); }
+function arWeekday(iso){ return AR_WEEKDAYS[isoToDate(iso).getUTCDay()]; }
+function arDateLabel(iso){
+  var d = isoToDate(iso);
+  return arWeekday(iso) + '، ' + d.getUTCDate() + ' ' + AR_MONTHS[d.getUTCMonth()+1] + ' ' + d.getUTCFullYear();
+}
+function arDateShort(iso){
+  var d = isoToDate(iso);
+  return d.getUTCDate() + ' ' + AR_MONTHS[d.getUTCMonth()+1];
+}
+
+/* ============ workbook parsing (for re-upload) ============ */
+function cellVal(grid,r,c){
+  if(!grid[r] || grid[r][c]===undefined || grid[r][c]===null) return '';
+  return String(grid[r][c]).trim();
+}
+
+function parseRosterFromGrid(grid, sheetName){
+  var titleText = '';
+  for(var r=0;r<Math.min(4,grid.length);r++){
+    var rowLen = (grid[r]||[]).length;
+    for(var c=0;c<Math.min(12,rowLen);c++) titleText += ' ' + cellVal(grid,r,c);
+  }
+  var m = titleText.toUpperCase().match(/(JANUARY|FEBRUARY|MARCH|APRIL|MAY|JUNE|JULY|AUGUST|SEPTEMBER|OCTOBER|NOVEMBER|DECEMBER)\s+(\d{4})/);
+  if(!m) throw new Error('تعذر التعرف على الشهر والسنة في عنوان الملف.');
+  var monthNum = MONTHS_EN[m[1]];
+  var year = parseInt(m[2],10);
+
+  var headerRow = -1;
+  for(var rr=0; rr<grid.length; rr++){
+    if(cellVal(grid,rr,0).toUpperCase()==='PHYSICIAN' && cellVal(grid,rr,1).toUpperCase()==='ID'){ headerRow=rr; break; }
+  }
+  if(headerRow<0) throw new Error('تعذر إيجاد صف رؤوس الأعمدة (PHYSICIAN / ID) في الملف.');
+  var weekdayRow = headerRow-1;
+  var WEEKDAYS = new Set(['SAT','SUN','MON','TUE','WED','THU','FRI']);
+
+  var maxCol = 0;
+  for(var i=0;i<grid.length;i++) if(grid[i]) maxCol = Math.max(maxCol, grid[i].length);
+
+  var colDate = {};
+  for(var c2=2;c2<maxCol;c2++){
+    var wd = cellVal(grid,weekdayRow,c2).toUpperCase();
+    var dayStr = cellVal(grid,headerRow,c2);
+    if(WEEKDAYS.has(wd) && /^\d+$/.test(dayStr)){
+      var d = parseInt(dayStr,10);
+      var dt = new Date(Date.UTC(year, monthNum-1, d));
+      if(dt.getUTCMonth()===monthNum-1){
+        colDate[c2] = dt.toISOString().slice(0,10);
+      }
+    }
+  }
+  if(Object.keys(colDate).length===0) throw new Error('لم يتم العثور على أعمدة تواريخ صالحة لهذا الشهر.');
+
+  var physicians = [];
+  var pr = headerRow+1;
+  while(pr<grid.length){
+    var c0 = cellVal(grid,pr,0);
+    if(c0.toUpperCase().indexOf('ON DUTY')===0) break;
+    var hasData = false;
+    for(var kcol in colDate){ if(cellVal(grid,pr,parseInt(kcol))){ hasData=true; break; } }
+    if(c0 && hasData){
+      var shifts = {};
+      for(var kcol2 in colDate){
+        var v = cellVal(grid,pr,parseInt(kcol2));
+        if(v) shifts[colDate[kcol2]] = v;
+      }
+      physicians.push({name:c0, id:cellVal(grid,pr,1), shifts:shifts});
+    }
+    pr++;
+  }
+
+  var legendStart = -1;
+  for(var lr=0; lr<grid.length; lr++){
+    if(cellVal(grid,lr,0).toUpperCase()==='WORKING HOURS'){ legendStart = lr+1; break; }
+  }
+  var legend = {};
+  if(legendStart>=0){
+    var lr2 = legendStart;
+    while(lr2<grid.length){
+      var code = cellVal(grid,lr2,0);
+      if(code.toUpperCase().indexOf('PREPARED BY')===0) break;
+      if(code){
+        var label = cellVal(grid,lr2,1);
+        var time = cellVal(grid,lr2,5);
+        if(label) legend[code] = {label:label, time: time || null};
+      }
+      lr2++;
+    }
+  }
+
+  return {
+    meta:{month:monthNum, year:year, sheetName: sheetName||''},
+    dates: Object.keys(colDate).map(function(k){return colDate[k];}).sort(),
+    physicians: physicians,
+    legend: legend
+  };
+}
+
+function chunk7(arr){
+  var out = [];
+  for(var i=0;i<arr.length;i+=7) out.push(arr.slice(i,i+7));
+  return out;
+}
+
+/* ============ state ============ */
+var state = {
+  roster: null,
+  fileName: 'جدول أغسطس 2026 (افتراضي)',
+  weeks: [],
+  mode: 'day',
+  selectedDate: null,
+  selectedWeekIdx: 0,
+  checks: {}, // key -> bool
+  patientCount: null,
+  template: DEFAULT_TEMPLATE
+};
+
+function loadRoster(roster, fileName){
+  state.roster = roster;
+  state.fileName = fileName;
+  state.weeks = chunk7(roster.dates);
+  state.selectedDate = roster.dates[0];
+  state.selectedWeekIdx = 0;
+  state.checks = {};
+  state.patientCount = null;
+  freeState.checks = {};
+  document.getElementById('fileStatusName').textContent = fileName;
+  document.getElementById('patientCount').value = '';
+  populateDaySelect();
+  populateWeekSelect();
+  renderAll();
+  renderFreeDoctorList();
+  renderFreePreview();
+}
+
+function populateDaySelect(){
+  var sel = document.getElementById('daySelect');
+  sel.innerHTML = '';
+  state.roster.dates.forEach(function(iso){
+    var opt = document.createElement('option');
+    opt.value = iso;
+    opt.textContent = arDateLabel(iso);
+    sel.appendChild(opt);
+  });
+  sel.value = state.selectedDate;
+}
+
+function populateWeekSelect(){
+  var sel = document.getElementById('weekSelect');
+  sel.innerHTML = '';
+  state.weeks.forEach(function(wk,idx){
+    var opt = document.createElement('option');
+    opt.value = idx;
+    opt.textContent = 'الأسبوع ' + (idx+1) + ' — ' + arDateShort(wk[0]) + ' إلى ' + arDateShort(wk[wk.length-1]);
+    sel.appendChild(opt);
+  });
+  sel.value = state.selectedWeekIdx;
+}
+
+/* ============ entry builders ============ */
+function dayEntries(iso){
+  var legend = state.roster.legend;
+  var rows = [];
+  state.roster.physicians.forEach(function(p){
+    var code = p.shifts[iso];
+    if(!code) return;
+    var cat = classify(code, legend);
+    if(cat==='leave') return;
+    var info = legend[code];
+    rows.push({
+      name: p.name, id:p.id, category:cat, codes:[code],
+      label: info ? info.label : code,
+      time: info ? info.time : null,
+      shiftCount: 1
+    });
+  });
+  rows.sort(function(a,b){
+    if(a.category!==b.category) return a.category==='clinical' ? -1 : 1;
+    return a.name.localeCompare(b.name);
+  });
+  return rows;
+}
+
+function weekEntries(weekDates){
+  var legend = state.roster.legend;
+  var byName = {};
+  state.roster.physicians.forEach(function(p){
+    weekDates.forEach(function(iso){
+      var code = p.shifts[iso];
+      if(!code) return;
+      var cat = classify(code, legend);
+      if(cat==='leave') return;
+      if(!byName[p.name]) byName[p.name] = {name:p.name, id:p.id, codes:[], clinicalCount:0, adminCount:0, category:'admin'};
+      var info = legend[code];
+      byName[p.name].codes.push((info?info.label:code) + ' (' + arDateShort(iso) + ')');
+      if(cat==='clinical'){ byName[p.name].clinicalCount++; byName[p.name].category='clinical'; }
+      else { byName[p.name].adminCount++; }
+    });
+  });
+  var rows = Object.keys(byName).map(function(k){ return byName[k]; });
+  rows.forEach(function(r){ r.shiftCount = r.clinicalCount + r.adminCount; r.label = r.clinicalCount + ' شِفت سريري'; r.time=null; });
+  rows.sort(function(a,b){
+    if(a.category!==b.category) return a.category==='clinical' ? -1 : 1;
+    return a.name.localeCompare(b.name);
+  });
+  return rows;
+}
+
+function currentEntries(){
+  if(state.mode==='day') return dayEntries(state.selectedDate);
+  return weekEntries(state.weeks[state.selectedWeekIdx]);
+}
+
+function periodKey(){
+  return state.mode==='day' ? ('D::'+state.selectedDate) : ('W::'+state.selectedWeekIdx);
+}
+function checkKey(name){ return periodKey()+'::'+name; }
+
+/* ============ rendering ============ */
+function renderRosterTable(){
+  var entries = currentEntries();
+  var wrap = document.getElementById('rosterTableWrap');
+  if(entries.length===0){
+    wrap.innerHTML = '<div class="empty-note">لا يوجد أطباء مداومون في هذه الفترة حسب الجدول.</div>';
+    updateStats(entries);
+    return;
+  }
+  var html = '<table class="roster"><thead><tr>'+
+    '<th></th><th>الطبيب</th><th>التصنيف</th><th>'+ (state.mode==='day' ? 'الشِفت' : 'الشِفتات') +'</th>'+
+    '</tr></thead><tbody>';
+  entries.forEach(function(e){
+    var key = checkKey(e.name);
+    if(!(key in state.checks)) state.checks[key] = (e.category==='clinical');
+    var checked = state.checks[key] ? 'checked' : '';
+    var badgeClass = e.category==='clinical' ? 'clinical' : (e.category==='admin' ? 'admin' : 'unknown');
+    var badgeLabel = e.category==='clinical' ? 'سريري' : (e.category==='admin' ? 'إداري' : 'غير محدد');
+    var detail = state.mode==='day'
+      ? (e.label + (e.time ? ' <span class="shift-time">('+e.time+')</span>' : ''))
+      : ('<span class="shift-time">'+e.clinicalCount+' سريري'+(e.adminCount?(' + '+e.adminCount+' إداري'):'')+'</span>');
+    html += '<tr>'+
+      '<td><input type="checkbox" class="chk" data-name="'+escapeAttr(e.name)+'" '+checked+'></td>'+
+      '<td class="name-cell">'+escapeHtml(e.name)+(e.id?('<small>'+escapeHtml(e.id)+'</small>'):'')+'</td>'+
+      '<td><span class="badge '+badgeClass+'">'+badgeLabel+'</span></td>'+
+      '<td>'+detail+'</td>'+
+      '</tr>';
+  });
+  html += '</tbody></table>';
+  wrap.innerHTML = html;
+
+  wrap.querySelectorAll('.chk').forEach(function(cb){
+    cb.addEventListener('change', function(){
+      state.checks[checkKey(cb.getAttribute('data-name'))] = cb.checked;
+      renderSplitAndStats();
+      renderTemplatePreview();
+    });
+  });
+
+  updateStats(entries);
+}
+
+function activeNames(){
+  var entries = currentEntries();
+  return entries.filter(function(e){ return !!state.checks[checkKey(e.name)]; }).map(function(e){return e.name;});
+}
+
+function updateStats(entries){
+  document.getElementById('statPresent').textContent = entries.length;
+  var totalShifts = entries.reduce(function(s,e){ return s + (e.shiftCount||1); },0);
+  document.getElementById('statShifts').textContent = totalShifts;
+  document.getElementById('statDoctors').textContent = activeNames().length;
+}
+
+function renderSplit(){
+  var names = activeNames();
+  var wrap = document.getElementById('splitPreview');
+  var countRaw = document.getElementById('patientCount').value;
+  var count = countRaw==='' ? null : Math.max(0, parseInt(countRaw,10)||0);
+  state.patientCount = count;
+
+  if(count===null || names.length===0){
+    wrap.innerHTML = '';
+    return;
+  }
+  var n = names.length;
+  var base = Math.floor(count/n);
+  var rem = count % n;
+  var html = '<div class="grid">';
+  names.forEach(function(nm, idx){
+    var share = base + (idx < rem ? 1 : 0);
+    html += '<div class="split-chip"><span class="nm">'+escapeHtml(nm)+'</span><span class="ct">'+share+'</span></div>';
+  });
+  html += '</div>';
+  wrap.innerHTML = html;
+}
+
+function renderSplitAndStats(){
+  updateStats(currentEntries());
+  renderSplit();
+}
+
+function renderAll(){
+  renderRosterTable();
+  renderSplit();
+  renderTemplatePreview();
+}
+
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
+function escapeAttr(s){ return escapeHtml(s).replace(/"/g,'&quot;'); }
+
+/* ============ split computation ============ */
+function computeSplitList(){
+  var names = activeNames();
+  var count = state.patientCount || 0;
+  var n = names.length;
+  if(n===0) return [];
+  var base = Math.floor(count/n);
+  var rem = count % n;
+  return names.map(function(nm, idx){ return {name:nm, count: base + (idx<rem?1:0)}; });
+}
+
+function periodLabel(){
+  if(state.mode==='day') return arDateLabel(state.selectedDate);
+  var wk = state.weeks[state.selectedWeekIdx];
+  return 'الأسبوع من ' + arDateLabel(wk[0]) + ' إلى ' + arDateLabel(wk[wk.length-1]);
+}
+function periodLabelShort(){
+  if(state.mode==='day') return state.selectedDate;
+  var wk = state.weeks[state.selectedWeekIdx];
+  return wk[0]+'_'+wk[wk.length-1];
+}
+
+/* ============ message template ============ */
+function fillPlaceholders(tpl, map){
+  return tpl.replace(/\[([^\]]+)\]/g, function(whole, key){
+    return (key in map) ? map[key] : whole;
+  });
+}
+function fillTemplate(tpl, vars){
+  return fillPlaceholders(tpl, {'الاسم':vars.name, 'الفترة':vars.period, 'العدد':vars.count});
+}
+function todayArabicLabel(){
+  var now = new Date();
+  return AR_WEEKDAYS[now.getDay()] + '، ' + now.getDate() + ' ' + AR_MONTHS[now.getMonth()+1] + ' ' + now.getFullYear();
+}
+
+function renderTemplatePreview(){
+  var box = document.getElementById('templatePreview');
+  if(!box) return;
+  var splitList = computeSplitList();
+  if(splitList.length===0){
+    box.innerHTML = '<div class="empty-note">حدد أطباء وأدخل عدد المرضى لمعاينة الرسالة.</div>';
+    return;
+  }
+  var sample = splitList[0];
+  box.innerHTML = doctorCardHtml(sample.name, sample.count);
+}
+
+/* ============ printable pages ============ */
+function sealSvg(size){
+  return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">'+
+    '<circle cx="50" cy="50" r="46" fill="none" stroke="#C9A961" stroke-width="2.5"/>'+
+    '<circle cx="50" cy="50" r="38" fill="none" stroke="#C9A961" stroke-width="1"/>'+
+    '<path d="M50 30 L50 70 M32 42 Q50 30 68 42 M32 58 Q50 70 68 58" stroke="#C9A961" stroke-width="2" fill="none" stroke-linecap="round"/>'+
+    '</svg>';
+}
+
+function summaryPageHtml(splitList, total){
+  var items = splitList.map(function(s){
+    return '<div class="sum-name">Dr. '+escapeHtml(s.name)+'</div>';
+  }).join('');
+  return ''+
+  '<div class="print-page">'+
+    '<div style="text-align:center; margin-bottom:8px;">'+sealSvg(60)+'</div>'+
+    '<div style="text-align:center; color:#0F2A44; font-size:13px; font-weight:700; letter-spacing:.5px;">مستشفى الملك سلمان — قسم الطوارئ</div>'+
+    '<div style="text-align:center; color:#1C2430; font-size:24px; font-weight:800; margin-top:14px;">تقرير شكر وتقدير</div>'+
+    '<div style="text-align:center; color:#6B7484; font-size:13px; margin-top:8px;">'+escapeHtml(periodLabel())+'</div>'+
+    '<div style="height:2px; background:linear-gradient(90deg,transparent,#C9A961,transparent); margin:24px 0;"></div>'+
+    '<div style="display:flex; justify-content:center; gap:50px; margin-bottom:26px;">'+
+      '<div style="text-align:center;"><div style="font-size:26px;font-weight:800;color:#0F2A44;">'+total+'</div><div style="font-size:11px;color:#6B7484;">إجمالي المرضى</div></div>'+
+      '<div style="text-align:center;"><div style="font-size:26px;font-weight:800;color:#0F2A44;">'+splitList.length+'</div><div style="font-size:11px;color:#6B7484;">عدد الأطباء</div></div>'+
+    '</div>'+
+    '<div class="eyebrow" style="text-align:center; color:#9C7A2E; font-size:11px; font-weight:700; margin-bottom:10px;">الأطباء المشمولون بالشكر</div>'+
+    '<div class="sum-grid">'+items+'</div>'+
+    '<div style="margin-top:50px; text-align:center; color:#6B7484; font-size:11px;">قسم الطوارئ — مستشفى الملك سلمان<br>إعداد: د. محمد العنزي، مدير قسم الطوارئ</div>'+
+  '</div>';
+}
+
+function doctorCardHtml(name, count){
+  var body = fillTemplate(state.template, {name:name, period:periodLabel(), count:String(count)});
+  return ''+
+  '<div class="print-page">'+
+    '<div class="cert-frame">'+
+      sealSvg(66)+
+      '<div style="margin-top:16px; font-size:11.5px; letter-spacing:1px; color:#9C7A2E; font-weight:700;">مستشفى الملك سلمان — قسم الطوارئ</div>'+
+      '<div style="margin-top:24px; font-size:15px; color:#6B7484;">شهادة شكر وتقدير</div>'+
+      '<div style="margin-top:16px; font-size:28px; font-weight:800; color:#0F2A44;">Dr. '+escapeHtml(name)+'</div>'+
+      '<div style="width:84px; height:3px; background:#C9A961; margin:20px 0;"></div>'+
+      '<div style="font-size:14.5px; line-height:2.1; color:#1C2430; max-width:560px;">'+escapeHtml(body)+'</div>'+
+      '<div style="margin-top:auto; padding-top:36px; font-size:12px; color:#6B7484;">مع خالص التقدير لعطائكم المستمر في خدمة مرضانا.</div>'+
+      '<div style="margin-top:22px; font-size:12px; color:#0F2A44; font-weight:700;">د. محمد العنزي<br><span style="font-weight:400; color:#6B7484;">مدير قسم الطوارئ</span></div>'+
+    '</div>'+
+  '</div>';
+}
+
+function renderNodeToImage(html){
+  var stage = document.getElementById('pdfStage');
+  stage.innerHTML = html;
+  var node = stage.firstChild;
+  return htmlToImage.toPng(node, {
+    width: 794,
+    height: 1123,
+    pixelRatio: 2,
+    backgroundColor: '#ffffff'
+  });
+}
+
+function buildAndPrint(){
+  var splitList = computeSplitList();
+  var total = state.patientCount || 0;
+  var btn = document.getElementById('generateBtn');
+  var status = document.getElementById('genStatus');
+
+  if(splitList.length===0){
+    status.textContent = 'اختر الأطباء أولًا.';
+    status.className = 'status-msg';
+    return;
+  }
+  if(!total || total<=0){
+    status.textContent = 'أدخل عدد المرضى أولًا.';
+    status.className = 'status-msg';
+    return;
+  }
+
+  btn.disabled = true;
+  var pages = [summaryPageHtml(splitList, total)];
+  splitList.forEach(function(s){ pages.push(doctorCardHtml(s.name, s.count)); });
+  status.textContent = 'جارِ إنشاء الملف… (0/'+pages.length+')';
+  status.className = 'status-msg busy';
+
+  var jsPDFCtor = window.jspdf.jsPDF;
+  var pdf = new jsPDFCtor({orientation:'portrait', unit:'mm', format:'a4'});
+  var idx = 0;
+
+  function next(){
+    if(idx>=pages.length){
+      pdf.save('شكر_الأطباء_' + periodLabelShort() + '.pdf');
+      status.textContent = 'تم تنزيل الملف بنجاح.';
+      status.className = 'status-msg';
+      btn.disabled = false;
+      document.getElementById('pdfStage').innerHTML = '';
+      return;
+    }
+    renderNodeToImage(pages[idx]).then(function(dataUrl){
+      if(idx>0) pdf.addPage();
+      pdf.addImage(dataUrl, 'PNG', 0, 0, A4_W_MM, A4_H_MM);
+      idx++;
+      status.textContent = 'جارِ إنشاء الملف… ('+idx+'/'+pages.length+')';
+      setTimeout(next, 20);
+    }).catch(function(err){
+      console.error(err);
+      status.textContent = 'حدث خطأ أثناء إنشاء الملف.';
+      status.className = 'status-msg';
+      btn.disabled = false;
+    });
+  }
+  next();
+}
+
+/* ============ free-form message to chosen doctors ============ */
+var DEFAULT_FREE_TEMPLATE =
+'الدكتور/ة [الاسم]،\n\nنتقدّم لكم بخالص الشكر والتقدير على جهودكم المتميزة ضمن فريق قسم الطوارئ بمستشفى الملك سلمان. ' +
+'نعتز بالتزامكم المهني العالي وحرصكم الدائم على تقديم أفضل رعاية لمرضانا.';
+
+var freeState = { checks:{}, template: DEFAULT_FREE_TEMPLATE, filter:'' };
+
+function allPhysicianNames(){
+  var seen = {}; var out = [];
+  state.roster.physicians.forEach(function(p){
+    if(!seen[p.name]){ seen[p.name]=true; out.push(p.name); }
+  });
+  out.sort(function(a,b){ return a.localeCompare(b); });
+  return out;
+}
+
+function freeActiveNames(){
+  return allPhysicianNames().filter(function(n){ return !!freeState.checks[n]; });
+}
+
+function renderFreeDoctorList(){
+  var wrap = document.getElementById('freeDoctorList');
+  if(!wrap) return;
+  var q = (freeState.filter||'').trim().toLowerCase();
+  var names = allPhysicianNames().filter(function(n){ return !q || n.toLowerCase().indexOf(q)>=0; });
+  if(names.length===0){
+    wrap.innerHTML = '<div class="empty-note">لا يوجد تطابق.</div>';
+  } else {
+    wrap.innerHTML = names.map(function(n){
+      var checked = freeState.checks[n] ? 'checked' : '';
+      return '<label class="free-item"><input type="checkbox" class="free-chk" data-name="'+escapeAttr(n)+'" '+checked+'><span>'+escapeHtml(n)+'</span></label>';
+    }).join('');
+    wrap.querySelectorAll('.free-chk').forEach(function(cb){
+      cb.addEventListener('change', function(){
+        freeState.checks[cb.getAttribute('data-name')] = cb.checked;
+        updateFreeSelectedCount();
+        renderFreePreview();
+      });
+    });
+  }
+  updateFreeSelectedCount();
+}
+
+function updateFreeSelectedCount(){
+  var el = document.getElementById('freeSelectedCount');
+  if(el) el.textContent = freeActiveNames().length + ' محدد';
+}
+
+function freeDoctorCardHtml(name){
+  var body = fillPlaceholders(freeState.template, {'الاسم':name, 'التاريخ': todayArabicLabel()});
+  return ''+
+  '<div class="print-page">'+
+    '<div class="cert-frame">'+
+      sealSvg(66)+
+      '<div style="margin-top:16px; font-size:11.5px; letter-spacing:1px; color:#9C7A2E; font-weight:700;">مستشفى الملك سلمان — قسم الطوارئ</div>'+
+      '<div style="margin-top:24px; font-size:15px; color:#6B7484;">رسالة</div>'+
+      '<div style="margin-top:16px; font-size:28px; font-weight:800; color:#0F2A44;">Dr. '+escapeHtml(name)+'</div>'+
+      '<div style="width:84px; height:3px; background:#C9A961; margin:20px 0;"></div>'+
+      '<div style="font-size:14.5px; line-height:2.1; color:#1C2430; max-width:560px; white-space:pre-wrap;">'+escapeHtml(body)+'</div>'+
+      '<div style="margin-top:22px; font-size:12px; color:#0F2A44; font-weight:700; padding-top:20px;">د. محمد العنزي<br><span style="font-weight:400; color:#6B7484;">مدير قسم الطوارئ</span></div>'+
+    '</div>'+
+  '</div>';
+}
+
+function renderFreePreview(){
+  var box = document.getElementById('freeTemplatePreview');
+  if(!box) return;
+  var names = freeActiveNames();
+  if(names.length===0){
+    box.innerHTML = '<div class="empty-note">اختر طبيبًا واحدًا على الأقل لمعاينة الرسالة.</div>';
+    return;
+  }
+  box.innerHTML = freeDoctorCardHtml(names[0]);
+}
+
+function buildAndPrintFree(){
+  var names = freeActiveNames();
+  var btn = document.getElementById('freeGenerateBtn');
+  var status = document.getElementById('freeGenStatus');
+
+  if(names.length===0){
+    status.textContent = 'اختر طبيبًا واحدًا على الأقل.';
+    status.className = 'status-msg';
+    return;
+  }
+  if(!freeState.template.trim()){
+    status.textContent = 'اكتب نص الرسالة أولًا.';
+    status.className = 'status-msg';
+    return;
+  }
+
+  btn.disabled = true;
+  var pages = names.map(function(n){ return freeDoctorCardHtml(n); });
+  status.textContent = 'جارِ إنشاء الملف… (0/'+pages.length+')';
+  status.className = 'status-msg busy';
+
+  var jsPDFCtor = window.jspdf.jsPDF;
+  var pdf = new jsPDFCtor({orientation:'portrait', unit:'mm', format:'a4'});
+  var idx = 0;
+
+  function next(){
+    if(idx>=pages.length){
+      pdf.save('رسالة_' + new Date().toISOString().slice(0,10) + '.pdf');
+      status.textContent = 'تم تنزيل الملف بنجاح.';
+      status.className = 'status-msg';
+      btn.disabled = false;
+      document.getElementById('pdfStage').innerHTML = '';
+      return;
+    }
+    renderNodeToImage(pages[idx]).then(function(dataUrl){
+      if(idx>0) pdf.addPage();
+      pdf.addImage(dataUrl, 'PNG', 0, 0, A4_W_MM, A4_H_MM);
+      idx++;
+      status.textContent = 'جارِ إنشاء الملف… ('+idx+'/'+pages.length+')';
+      setTimeout(next, 20);
+    }).catch(function(err){
+      console.error(err);
+      status.textContent = 'حدث خطأ أثناء إنشاء الملف.';
+      status.className = 'status-msg';
+      btn.disabled = false;
+    });
+  }
+  next();
+}
+
+/* ============ file upload ============ */
+function handleFile(file){
+  var reader = new FileReader();
+  reader.onload = function(e){
+    try{
+      var data = new Uint8Array(e.target.result);
+      var wb = XLSX.read(data, {type:'array'});
+      var sheetName = wb.SheetNames[0];
+      var ws = wb.Sheets[sheetName];
+      var grid = XLSX.utils.sheet_to_json(ws, {header:1, defval:'', raw:false});
+      var roster = parseRosterFromGrid(grid, sheetName);
+      loadRoster(roster, file.name);
+    }catch(err){
+      console.error(err);
+      alert('تعذّرت قراءة الملف: ' + err.message);
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+/* ============ wiring ============ */
+document.addEventListener('DOMContentLoaded', function(){
+  var raw = document.getElementById('roster-data').textContent;
+  var defaultRoster = JSON.parse(raw);
+
+  var tplBox = document.getElementById('templateBox');
+  tplBox.value = state.template;
+  tplBox.addEventListener('input', function(){
+    state.template = tplBox.value;
+    renderTemplatePreview();
+  });
+  document.getElementById('templateResetBtn').addEventListener('click', function(){
+    state.template = DEFAULT_TEMPLATE;
+    tplBox.value = DEFAULT_TEMPLATE;
+    renderTemplatePreview();
+  });
+
+  loadRoster(defaultRoster, 'ED_ROTA_AUG_2026.xlsx (افتراضي)');
+
+  var freeTplBox = document.getElementById('freeTemplateBox');
+  freeTplBox.value = freeState.template;
+  freeTplBox.addEventListener('input', function(){
+    freeState.template = freeTplBox.value;
+    renderFreePreview();
+  });
+  document.getElementById('freeTemplateResetBtn').addEventListener('click', function(){
+    freeState.template = DEFAULT_FREE_TEMPLATE;
+    freeTplBox.value = DEFAULT_FREE_TEMPLATE;
+    renderFreePreview();
+  });
+  document.getElementById('freeSearch').addEventListener('input', function(){
+    freeState.filter = this.value;
+    renderFreeDoctorList();
+  });
+  document.getElementById('freeSelectAllBtn').addEventListener('click', function(){
+    var q = (freeState.filter||'').trim().toLowerCase();
+    allPhysicianNames().forEach(function(n){
+      if(!q || n.toLowerCase().indexOf(q)>=0) freeState.checks[n] = true;
+    });
+    renderFreeDoctorList();
+    renderFreePreview();
+  });
+  document.getElementById('freeClearAllBtn').addEventListener('click', function(){
+    freeState.checks = {};
+    renderFreeDoctorList();
+    renderFreePreview();
+  });
+  document.getElementById('freeGenerateBtn').addEventListener('click', buildAndPrintFree);
+  renderFreeDoctorList();
+  renderFreePreview();
+
+  document.querySelectorAll('#modeSeg button').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      document.querySelectorAll('#modeSeg button').forEach(function(b){ b.classList.remove('active'); });
+      btn.classList.add('active');
+      state.mode = btn.getAttribute('data-mode');
+      document.getElementById('dayFieldWrap').style.display = state.mode==='day' ? '' : 'none';
+      document.getElementById('weekFieldWrap').style.display = state.mode==='week' ? '' : 'none';
+      renderAll();
+    });
+  });
+
+  document.getElementById('daySelect').addEventListener('change', function(){
+    state.selectedDate = this.value;
+    renderAll();
+  });
+  document.getElementById('weekSelect').addEventListener('change', function(){
+    state.selectedWeekIdx = parseInt(this.value,10);
+    renderAll();
+  });
+  document.getElementById('patientCount').addEventListener('input', function(){
+    renderSplit();
+    renderTemplatePreview();
+  });
+  document.getElementById('generateBtn').addEventListener('click', buildAndPrint);
+
+  document.getElementById('uploadBtn').addEventListener('click', function(){
+    document.getElementById('fileInput').click();
+  });
+  document.getElementById('fileInput').addEventListener('change', function(e){
+    if(e.target.files && e.target.files[0]) handleFile(e.target.files[0]);
+  });
+});
+})();
+
+</script>
+</body>
+</html>
